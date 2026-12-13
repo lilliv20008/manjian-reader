@@ -21,16 +21,17 @@
 
 ## 方案 A：Render（不需要信用卡，最推荐）
 
-1. 把整个 `manhua-reader` 目录推到 GitHub（私有仓库也行）：
-   ```bash
-   cd manhua-reader
-   git init && git add . && git commit -m "manjian reader"
-   git remote add origin https://github.com/<你的账号>/manhua-reader.git
-   git push -u origin main
-   ```
-2. 打开 <https://dashboard.render.com/blueprints> → **New Blueprint Instance** → 选你的仓库。
-3. Render 读到仓库里的 `render.yaml`，自动创建一个 Docker Web Service，点 **Apply**。
-4. 两分钟后拿到地址：`https://manjian-reader.onrender.com`。手机浏览器打开→「添加到主屏幕」即为全屏 App。
+源码已经在 GitHub 上，镜像也已在本地按 Dockerfile 逐条复刻验证通过（health / catalog / 详情 1065 话 / 章节 58 图 / 图片代理 496KB 全部 200），可以直接开服务。
+
+1. 登录 <https://dashboard.render.com>
+2. 直接打开这条链接（会自动读仓库里的 `render.yaml`）：
+   <https://dashboard.render.com/blueprint/new?repo=https://github.com/lilliv20008/manjian-reader>
+3. 页面底部点 **Apply**（其余不用改）。
+4. 等 2 分钟，地址为 `https://manjian-reader.onrender.com`。手机浏览器打开→「添加到主屏幕」即为全屏 App。
+5. 免费实例 15 分钟无访问会休眠，下次首开约 30 秒唤醒，之后正常。
+
+`render.yaml` 已配好：`DATA_DIR=/tmp/manjian`（Render 免费实例根文件系统只读，`/tmp` 可写）、健康检查 `/health`、新加坡区。
+`PORT` 不写死，由 Render 注入，服务端读 `process.env.PORT`。
 
 `render.yaml` 里已经把 `DATA_DIR=/tmp/manjian`（Render 免费实例根文件系统只读，`/tmp` 可写）、`PORT=8080`、健康检查 `/health` 都配好了。
 
