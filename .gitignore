@@ -8,3 +8,5 @@ artifacts
 .vercel
 .netlify
 data-vercel-test
+.python-deps
+runtime
