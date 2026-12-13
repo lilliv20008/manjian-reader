@@ -65,7 +65,19 @@ fly deploy
 ```
 免费额度下会自动缩到 0，第一次访问有约 3 秒冷启动。
 
-## 方案 E：Vercel（函数版，不需要信用卡）
+## 方案 E：Vercel（函数版，不需要信用卡）—— 本仓库已部署
+
+当前线上地址：<https://manjian-reader.vercel.app>（项目 `manjian-reader`，团队 `pluggblock`）。
+重新部署：
+
+```bash
+cd manhua-reader
+vercel deploy --prod --yes
+```
+
+> 实测：境内多地 DNS 会把 `*.vercel.app` 解析到 Facebook 的 `face:b00c` 地址导致超时。**这不是部署失败**，服务本身 Ready。境内直连优先用下面的 Render 或 Zeabur。
+
+原始命令：
 
 ```bash
 npm i -g vercel

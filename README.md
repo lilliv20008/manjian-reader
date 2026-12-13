@@ -2,6 +2,10 @@
 
 简洁的漫画阅读 App，**内置两个图源**：主源「包子漫画」（整话原图，含 VIP 付费话，不需要账号），备源「腾讯动漫」。打开即读，无框架、无构建、无登录。
 
+> **在线版（免费服务器）**：<https://manjian-reader.vercel.app> —— 已部署在 Vercel Hobby。
+> 境内网络下 `*.vercel.app` 常被 DNS 污染，若打不开，用 `DEPLOY.md` 里的 **Render 一键部署**（`onrender.com` 境内可直连，免信用卡）。
+> 源码：<https://github.com/lilliv20008/manjian-reader>
+
 ## 现在能做什么
 
 - **全部章节都在目录里**：一部 1065 话的作品，1065 话全部列出、全部可点开
