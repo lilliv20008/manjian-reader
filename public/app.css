@@ -225,7 +225,10 @@ body.reading .tabbar,body.reading #nl-badge-frame{display:none!important}
 /* ---------- reader: 三种翻页方式 ---------- */
 .reader[data-mode=strip] .reader-scroll{overflow:hidden;padding-bottom:0;display:block;height:100%}
 .reader[data-mode=strip] .reader-pages{position:relative;margin:0 auto;width:100%;max-width:min(860px,100%);height:100%;display:flex;flex-direction:row;flex-wrap:nowrap;will-change:transform}
-.reader[data-mode=strip] .reader-pages img{flex:0 0 100%;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center;background:transparent}
+.reader[data-mode=strip] .reader-pages img{flex:0 0 100%;width:100%;height:auto;min-height:0;object-fit:contain;object-position:center;background:transparent;max-height:100%}
+.reader[data-mode=strip] .reader-scroll{display:flex;align-items:center;justify-content:center}
+.reader[data-mode=strip] .reader-pages{align-items:center}
+.reader[data-mode=strip].fit-height .reader-pages img{width:auto;max-width:100%;height:100%;object-fit:contain}
 .reader[data-mode=strip] .preview-bar{position:absolute;left:0;right:0;bottom:calc(64px + var(--safe-b));margin:0 auto;z-index:4}
 .reader[data-mode=scroll] .reader-pages img{object-fit:contain}
 .reader.fit-height .reader-pages img{max-height:100vh}

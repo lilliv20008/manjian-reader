@@ -433,11 +433,7 @@ async function viewReader(id, cid) {
       scroller.onscroll = null;
       scroller.scrollTop = 0;
       imgs.forEach((img) => { img.style.maxHeight = '100%'; });
-      requestAnimationFrame(() => {
-        const h = Math.max(...imgs.map((i) => i.getBoundingClientRect().height || 0));
-        if (h > 0) pages.style.height = h + 'px';
-        gotoPage(keepIndex, false);
-      });
+      requestAnimationFrame(() => { pages.style.height = ''; gotoPage(keepIndex, false); });
     }
     paint(keepIndex);
   }
@@ -683,8 +679,7 @@ function applyModeForReader(keepIndex) {
   if (mode === 'strip') {
     const visual = state.read.rtl ? imgs.length - 1 - keepIndex : keepIndex;
     requestAnimationFrame(() => {
-      const h = Math.max(...imgs.map((i) => i.getBoundingClientRect().height || 0));
-      if (h > 0) pages.style.height = h + 'px';
+      pages.style.height = '';
       pages.style.transform = 'translate3d(' + (-visual * 100) + '%,0,0)';
       pages.style.transition = '';
     });
