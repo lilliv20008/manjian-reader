@@ -11,7 +11,8 @@ if (!TOKEN) {
   console.error('  NETLIFY_AUTH_TOKEN=xxx node scripts/netlify-deploy-token.mjs');
   process.exit(1);
 }
-const SITE_NAME = process.env.SITE_NAME || 'manjian-reader';
+const SITE_NAME = process.env.SITE_NAME || 'manjian-app';
+const SITE_ID = process.env.SITE_ID || '';
 const TEAM_SLUG = process.env.TEAM_SLUG || '';
 
 const api = async (method, path, body, headers = {}) => {
@@ -34,7 +35,8 @@ console.log('账号:', account?.name, '| plan:', account?.type_name, '| slug:', 
 
 // 2. 找或建站点
 const sites = await api('GET', '/sites');
-let site = sites.json?.find((s) => s.name === SITE_NAME);
+let site = SITE_ID ? sites.json?.find((s) => s.id === SITE_ID) : null;
+site = site || sites.json?.find((s) => s.name === SITE_NAME);
 if (!site) {
   const created = await api('POST', '/sites', JSON.stringify({name: SITE_NAME, ...(TEAM_SLUG ? {account_slug: TEAM_SLUG} : {})}));
   if (!created.json?.id) {

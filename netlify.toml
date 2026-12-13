@@ -13,12 +13,6 @@
 [functions.index]
   included_files = ["src/**", "vendor/**"]
 
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/index/:splat"
-  status = 200
-  force = true
-
 [[headers]]
   for = "/*"
   [headers.values]
