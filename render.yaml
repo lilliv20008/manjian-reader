@@ -10,8 +10,6 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
-      - key: PORT
-        value: 8080
       - key: DATA_DIR
         value: /tmp/manjian
       - key: NODE_ENV
