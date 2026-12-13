@@ -8,7 +8,7 @@ const state = {
   progress: readJSON('mj-progress', {}),
   cacheMax: Number(localStorage.getItem('mj-cache-max') || 0),
   read: {
-    mode: localStorage.getItem('mj-read-mode') || 'auto',
+    mode: normalizeReadMode(localStorage.getItem('mj-read-mode')),
     rtl: localStorage.getItem('mj-read-rtl') === '1',
     fit: localStorage.getItem('mj-read-fit') || 'width',
     tap: localStorage.getItem('mj-read-tap') !== '0',
@@ -24,6 +24,18 @@ function readJSON(key, fallback) {
 }
 function writeJSON(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Storage full: keep going. */ }
+}
+
+function effectiveModeFor(mode) {
+  if (mode !== 'auto') return mode;
+  return window.matchMedia('(min-width:900px)').matches ? 'scroll' : 'strip';
+}
+
+function normalizeReadMode(value) {
+  // 兼容早期版本存下的 'slide' / 非法值
+  if (value === 'slide' || value === 'page') return 'strip';
+  if (value === 'strip' || value === 'scroll' || value === 'auto') return value;
+  return 'auto';
 }
 
 const api = {
@@ -324,7 +336,7 @@ async function viewReader(id, cid) {
   document.body.classList.add('no-scroll', 'reading');
   const el = document.createElement('div');
   el.className = 'reader';
-  el.dataset.mode = state.read.mode;
+  el.dataset.mode = effectiveModeFor(state.read.mode);
   el.innerHTML =
     '<div class="reader-top"><button class="rbtn" data-back aria-label="返回">' + ICON.back + '</button>' +
       '<div class="rt-title"><span id="rt-name">第 ? 话</span><span class="rt-sub" id="rt-sub">正在载入</span></div>' +
@@ -354,7 +366,7 @@ async function viewReader(id, cid) {
   /* ---- 当前生效的翻页方式 ---- */
   function effectiveMode() {
     if (state.read.mode !== 'auto') return state.read.mode;
-    return window.matchMedia('(min-width:900px)').matches ? 'scroll' : 'slide';
+    return window.matchMedia('(min-width:900px)').matches ? 'scroll' : 'strip';
   }
 
   async function loadChapter(refresh = false) {
@@ -417,7 +429,7 @@ async function viewReader(id, cid) {
       scroller.onscroll = onScrollModeScroll;
       gotoPage(keepIndex, false);
     } else {
-      // slide：单页横滑，容器按最高页撑开
+      // strip：单页横滑，容器按最高页撑开
       scroller.onscroll = null;
       scroller.scrollTop = 0;
       imgs.forEach((img) => { img.style.maxHeight = '100%'; });
