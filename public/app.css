@@ -221,3 +221,37 @@ body.reading .tabbar,body.reading #nl-badge-frame{display:none!important}
 .cookie-input{width:100%;min-height:76px;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2,var(--paper));color:var(--ink);font:inherit;font-size:12px;line-height:1.5;resize:vertical;word-break:break-all}
 .cookie-input:focus{outline:2px solid var(--brand);outline-offset:1px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}.card{animation:none}.card:hover .cover img{transform:none}}
+
+/* ---------- reader: 三种翻页方式 ---------- */
+.reader[data-mode=strip] .reader-scroll{overflow:hidden;padding-bottom:0;display:block;height:100%}
+.reader[data-mode=strip] .reader-pages{position:relative;margin:0 auto;width:100%;max-width:min(860px,100%);height:100%;display:flex;flex-direction:row;flex-wrap:nowrap;will-change:transform}
+.reader[data-mode=strip] .reader-pages img{flex:0 0 100%;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center;background:transparent}
+.reader[data-mode=strip] .preview-bar{position:absolute;left:0;right:0;bottom:calc(64px + var(--safe-b));margin:0 auto;z-index:4}
+.reader[data-mode=scroll] .reader-pages img{object-fit:contain}
+.reader.fit-height .reader-pages img{max-height:100vh}
+.reader[data-mode=scroll].fit-height .reader-pages img{max-height:none}
+@media(max-width:900px){
+  .reader[data-mode=scroll] .reader-scroll{padding-bottom:calc(58px + var(--safe-b))}
+}
+
+/* ---------- 翻页设置面板 ---------- */
+.sheet-sub{margin:4px 0 0;color:var(--ink-2);font-size:13px;line-height:1.6}
+.seg-group{margin-top:18px}
+.seg-label{display:block;font-size:12px;font-weight:600;color:var(--ink-3);letter-spacing:.04em;margin-bottom:8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg.two{grid-template-columns:repeat(2,1fr)}
+.seg button{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);transition:border-color .16s,background .16s,box-shadow .16s}
+.seg button b{font-size:13.5px;font-weight:650}
+.seg button i{font-size:11px;font-style:normal;color:var(--ink-3);line-height:1.45}
+.seg button.on{border-color:var(--brand);background:color-mix(in oklab,var(--brand) 7%,var(--card));box-shadow:0 0 0 1px var(--brand) inset}
+.seg button.on b{color:var(--brand)}
+.switches{margin-top:18px;display:grid;gap:2px}
+.switch-row{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.switch-row span{flex:1;min-width:0}
+.switch-row b{display:block;font-size:13.5px;font-weight:600}
+.switch-row i{display:block;font-size:11.5px;font-style:normal;color:var(--ink-3);margin-top:2px}
+.switch-row input{position:absolute;opacity:0;pointer-events:none}
+.switch-row em{flex:none;width:42px;height:24px;border-radius:999px;background:color-mix(in oklab,var(--ink-3) 32%,transparent);position:relative;transition:background .18s}
+.switch-row em::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.24)}
+.switch-row input:checked + em{background:var(--brand)}
+.switch-row input:checked + em::after{transform:translateX(18px)}

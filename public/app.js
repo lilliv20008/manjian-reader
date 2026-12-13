@@ -7,6 +7,13 @@ const state = {
   shelf: readJSON('mj-shelf', {}),
   progress: readJSON('mj-progress', {}),
   cacheMax: Number(localStorage.getItem('mj-cache-max') || 0),
+  read: {
+    mode: localStorage.getItem('mj-read-mode') || 'auto',
+    rtl: localStorage.getItem('mj-read-rtl') === '1',
+    fit: localStorage.getItem('mj-read-fit') || 'width',
+    tap: localStorage.getItem('mj-read-tap') !== '0',
+    autoNext: localStorage.getItem('mj-read-autonext') === '1',
+  },
   nav: 'home',
   catalog: { items: [], genre: '', page: 1, hasMore: false, keyword: '' },
   q: '',
@@ -61,6 +68,7 @@ const ICON = {
   prev: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
   next: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
   list: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
+  settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></svg>',
   heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.4A3.9 3.9 0 0 1 12 7.6 3.9 3.9 0 0 1 19 10.6C19 15.6 12 20 12 20z"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></svg>',
 };
@@ -302,6 +310,8 @@ function cleanChapterTitle(title) {
 let reader = null;
 function closeReader() {
   if (!reader) return;
+  clearTimeout(reader._autoNext);
+  if (reader._onKey) window.removeEventListener('keydown', reader._onKey);
   wakeOff();
   document.body.classList.remove('no-scroll', 'reading');
   reader.el.remove();
@@ -314,9 +324,11 @@ async function viewReader(id, cid) {
   document.body.classList.add('no-scroll', 'reading');
   const el = document.createElement('div');
   el.className = 'reader';
+  el.dataset.mode = state.read.mode;
   el.innerHTML =
     '<div class="reader-top"><button class="rbtn" data-back aria-label="返回">' + ICON.back + '</button>' +
       '<div class="rt-title"><span id="rt-name">第 ? 话</span><span class="rt-sub" id="rt-sub">正在载入</span></div>' +
+      '<button class="rbtn" data-pagemode aria-label="翻页方式">' + ICON.settings + '</button>' +
       '<button class="rbtn" data-refresh aria-label="重新获取">' + ICON.list + '</button></div>' +
     '<div class="reader-scroll" id="rs"><div class="reader-boot"><span class="spinner"></span><span id="boot-text">正在解析本话图片</span></div></div>' +
     '<div class="reader-foot"><button class="rbtn" data-prev aria-label="上一话">' + ICON.prev + '</button>' +
@@ -324,15 +336,26 @@ async function viewReader(id, cid) {
       '<button class="rbtn" data-next aria-label="下一话">' + ICON.next + '</button></div>';
   document.body.append(el);
   reader = { el, id, cid, data: null, index: 0 };
-  const scroller = $('#rs', el);
   wakeOn();
 
-  const hideUI = () => { $('.reader-top', el).classList.toggle('hide'); $('.reader-foot', el).classList.toggle('hide'); };
-  $('.reader-scroll', el).addEventListener('click', (e) => { if (e.target.closest('img, button, a')) return; hideUI(); });
+  const scroller = $('#rs', el);
+  const hideUI = () => {
+    const bar = $('.reader-top', el); const foot = $('.reader-foot', el);
+    bar.classList.toggle('hide'); foot.classList.toggle('hide');
+  };
+  const uiHidden = () => $('.reader-top', el).classList.contains('hide');
+
   $('[data-back]', el).addEventListener('click', () => { closeReader(); history.length > 1 ? history.back() : (location.hash = '#/comic/' + id); });
   $('[data-prev]', el).addEventListener('click', () => goChapter(-1));
   $('[data-next]', el).addEventListener('click', () => goChapter(1));
   $('[data-refresh]', el).addEventListener('click', () => loadChapter(true));
+  $('[data-pagemode]', el).addEventListener('click', (e) => { e.stopPropagation(); openPageSettings(); });
+
+  /* ---- 当前生效的翻页方式 ---- */
+  function effectiveMode() {
+    if (state.read.mode !== 'auto') return state.read.mode;
+    return window.matchMedia('(min-width:900px)').matches ? 'scroll' : 'slide';
+  }
 
   async function loadChapter(refresh = false) {
     const boot = $('#rs', el);
@@ -349,7 +372,6 @@ async function viewReader(id, cid) {
       }
       boot.innerHTML = (data.preview ? '<div class="preview-bar">' + ICON.lock + '<div>本话为付费章节：已取到该话首屏原图。完整画面需在原作客户端购买后阅读，目录与入口在这里都可直达。</div></div>' : '') +
         '<div class="reader-pages" id="pages">' + images.map((img, i) => '<img data-i="' + i + '" class="pending" alt="第 ' + (i + 1) + ' 页" src="' + api.image(img.url) + '" width="' + (img.width || 800) + '" height="' + (img.height || 1200) + '" loading="' + (i < 3 ? 'eager' : 'lazy') + '" decoding="async">').join('') + '</div>';
-      $('#pg', el).textContent = '1 / ' + images.length;
       $('[data-prev]', el).disabled = !data.prevCid;
       $('[data-next]', el).disabled = !data.nextCid;
       const pageEls = $$('#pages img', el);
@@ -358,28 +380,201 @@ async function viewReader(id, cid) {
         img.complete ? done() : img.addEventListener('load', done, { once: true });
         img.addEventListener('error', () => { img.classList.remove('pending'); img.alt = '第 ' + (Number(img.dataset.i) + 1) + ' 页加载失败'; }, { once: true });
       });
-      const scroller = $('#rs', el);
+      reader.total = pageEls.length;
+      applyMode(0);
+      // 续读：上次进度在同一话时跳回原页
+      const saved = state.progress[reader.id];
+      if (saved && saved.cid === reader.cid && saved.index > 1) {
+        setTimeout(() => gotoPage(saved.index - 1, false), 180);
+      }
       scroller.scrollTop = 0;
-      scroller.onscroll = () => {
-        const mid = scroller.scrollTop + scroller.clientHeight * 0.45;
-        let idx = 0;
-        pageEls.forEach((img, i) => { if (img.offsetTop <= mid) idx = i; });
-        $('#pg', el).textContent = (idx + 1) + ' / ' + pageEls.length;
-        reader.index = idx;
-        const prev = state.progress[reader.id];
-        if (!prev || prev.cid !== reader.cid || prev.index !== idx) {
-          state.progress[reader.id] = { cid: reader.cid, index: idx + 1, total: pageEls.length, at: Date.now(), title: data.title, comicTitle: data.comicTitle, cover: prev?.cover };
-          writeJSON('mj-progress', state.progress);
-        }
-      };
-      scroller.onscroll();
-      // Prefetch the next chapter's second page in the background so 下一话 is instant.
       if (data.nextCid) setTimeout(() => { fetch('/api/comics/' + reader.id + '/chapters/' + data.nextCid).catch(() => {}); }, 1200);
     } catch (error) {
       boot.innerHTML = '<div class="reader-boot">' + ICON.info + '<span>' + esc(error.message) + '</span><button class="btn" data-again>重试</button></div>';
       $('[data-again]', el)?.addEventListener('click', () => loadChapter(true));
     }
   }
+
+  /* ---- 渲染模式 ---- */
+  function applyMode(keepIndex = 0) {
+    const mode = effectiveMode();
+    el.dataset.mode = mode;
+    const pages = $('#pages', el);
+    if (!pages) return;
+    const imgs = $$('img', pages);
+    reader.total = imgs.length;
+    el.classList.toggle('fit-height', state.read.fit === 'height');
+    el.classList.toggle('rtl', state.read.rtl);
+    if (mode === 'strip') {
+      pages.style.transform = '';
+      pages.style.height = '';
+      scroller.onscroll = onScrollModeScroll;
+      scroller.scrollTop = 0;
+      requestAnimationFrame(() => { gotoPage(keepIndex, false); if (reader.total) paint(keepIndex); });
+    } else if (mode === 'scroll') {
+      pages.style.transform = '';
+      pages.style.height = '';
+      scroller.onscroll = onScrollModeScroll;
+      gotoPage(keepIndex, false);
+    } else {
+      // slide：单页横滑，容器按最高页撑开
+      scroller.onscroll = null;
+      scroller.scrollTop = 0;
+      imgs.forEach((img) => { img.style.maxHeight = '100%'; });
+      requestAnimationFrame(() => {
+        const h = Math.max(...imgs.map((i) => i.getBoundingClientRect().height || 0));
+        if (h > 0) pages.style.height = h + 'px';
+        gotoPage(keepIndex, false);
+      });
+    }
+    paint(keepIndex);
+  }
+
+  function onScrollModeScroll() {
+    const mid = scroller.scrollTop + scroller.clientHeight * 0.45;
+    let idx = 0;
+    $$('#pages img', el).forEach((img, i) => { if (img.offsetTop <= mid) idx = i; });
+    paint(idx);
+  }
+
+  function gotoPage(i, animate = true) {
+    const pages = $('#pages', el);
+    if (!pages) return;
+    const imgs = $$('img', pages);
+    if (!imgs.length) return;
+    const idx = Math.max(0, Math.min(imgs.length - 1, i));
+    reader.index = idx;
+    if (effectiveMode() === 'strip') {
+      const visual = state.read.rtl ? imgs.length - 1 - idx : idx;
+      pages.style.transition = animate ? 'transform .26s cubic-bezier(.22,.61,.36,1)' : 'none';
+      pages.style.transform = 'translate3d(' + (-visual * 100) + '%,0,0)';
+      if (!animate) requestAnimationFrame(() => { pages.style.transition = ''; });
+    } else if (effectiveMode() === 'scroll') {
+      const img = imgs[idx];
+      if (img) scroller.scrollTo({ top: Math.max(0, img.offsetTop - 6), behavior: animate ? 'smooth' : 'auto' });
+    }
+    paint(idx);
+    // 终点自动续读
+    if (idx === imgs.length - 1 && state.read.autoNext && reader.data?.nextCid && effectiveMode() !== 'scroll') {
+      clearTimeout(reader._autoNext);
+      reader._autoNext = setTimeout(() => { if (reader && reader.index === imgs.length - 1) goChapter(1); }, 900);
+    } else {
+      clearTimeout(reader._autoNext);
+    }
+  }
+
+  function step(delta) {
+    const total = reader.total || 0;
+    if (!total) return;
+    if (delta > 0 && reader.index >= total - 1) {
+      if (reader.data?.nextCid) goChapter(1);
+      return;
+    }
+    if (delta < 0 && reader.index <= 0) {
+      if (reader.data?.prevCid) goChapter(-1);
+      return;
+    }
+    gotoPage(reader.index + delta);
+  }
+
+  function paint(idx) {
+    const total = reader.total || 0;
+    reader.index = idx;
+    $('#pg', el).textContent = (idx + 1) + ' / ' + total;
+    const prev = state.progress[reader.id];
+    if (!prev || prev.cid !== reader.cid || prev.index !== idx + 1) {
+      state.progress[reader.id] = { cid: reader.cid, index: idx + 1, total, at: Date.now(), title: reader.data?.title, comicTitle: reader.data?.comicTitle, cover: prev?.cover };
+      writeJSON('mj-progress', state.progress);
+    }
+  }
+
+  /* ---- 手势与点击 ---- */
+  let touch = null;
+  scroller.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { touch = null; return; }
+    touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), moved: false };
+  }, { passive: true });
+  scroller.addEventListener('touchmove', (e) => {
+    if (!touch) return;
+    const dx = e.touches[0].clientX - touch.x;
+    const dy = e.touches[0].clientY - touch.y;
+    if (Math.abs(dx) > 12 || Math.abs(dy) > 12) touch.moved = true;
+    if (effectiveMode() === 'strip' && Math.abs(dx) > Math.abs(dy) * 1.4) e.preventDefault();
+  }, { passive: false });
+  scroller.addEventListener('touchend', (e) => {
+    if (!touch) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touch.x;
+    const dy = t.clientY - touch.y;
+    const dt = Date.now() - touch.t;
+    const mode = effectiveMode();
+    const wasTap = !touch.moved && dt < 260;
+    touch = null;
+    if (mode === 'strip' && Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy)) {
+      const forward = state.read.rtl ? dx > 0 : dx < 0;
+      step(forward ? 1 : -1);
+      return;
+    }
+    if (wasTap) {
+      if (uiHidden()) { hideUI(); return; }
+      if (!state.read.tap) { hideUI(); return; }
+      if (mode === 'scroll') { hideUI(); return; }
+      const rect = scroller.getBoundingClientRect();
+      const x = (t.clientX - rect.left) / rect.width;
+      if (mode === 'strip') {
+        if (x < 0.35) step(state.read.rtl ? 1 : -1);
+        else if (x > 0.65) step(state.read.rtl ? -1 : 1);
+        else hideUI();
+      } else {
+        if (x < 0.35) step(-1);
+        else if (x > 0.65) step(1);
+        else hideUI();
+      }
+    }
+  }, { passive: true });
+
+  // 鼠标/触控板点击（桌面 slide 模式）
+  scroller.addEventListener('click', (e) => {
+    if (effectiveMode() !== 'strip') return;
+    if (e.target.closest('button, a, .preview-bar')) return;
+    if (e.target.tagName === 'IMG') {
+      const rect = scroller.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      if (uiHidden()) hideUI();
+      else if (x < 0.35) step(state.read.rtl ? 1 : -1);
+      else if (x > 0.65) step(state.read.rtl ? -1 : 1);
+      else hideUI();
+    }
+  });
+
+  // 键盘
+  reader._onKey = (e) => {
+    const mode = effectiveMode();
+    if (e.key === 'Escape') { closeReader(); history.length > 1 ? history.back() : (location.hash = '#/comic/' + id); return; }
+    if (mode === 'scroll') {
+      if (e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); scroller.scrollBy({ top: scroller.clientHeight * 0.9, behavior: 'smooth' }); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); scroller.scrollBy({ top: -scroller.clientHeight * 0.9, behavior: 'smooth' }); }
+      return;
+    }
+    const fwd = state.read.rtl ? -1 : 1;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'd'].includes(e.key)) { e.preventDefault(); step(mode === 'strip' ? fwd : 1); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp', 'a'].includes(e.key)) { e.preventDefault(); step(mode === 'strip' ? -fwd : -1); }
+    if (e.key === 'ArrowLeft' && mode === 'scroll') step(-1);
+    if (e.key === 'Home') { e.preventDefault(); gotoPage(0); }
+    if (e.key === 'End') { e.preventDefault(); gotoPage((reader.total || 1) - 1); }
+  };
+  window.addEventListener('keydown', reader._onKey);
+
+  // 滚轮（strip 模式翻页、scroll 模式原生滚动）
+  reader._onWheel = (e) => {
+    if (effectiveMode() !== 'strip') return;
+    if (Math.abs(e.deltaY) < 18) return;
+    const now = Date.now();
+    if (reader._wheelLock && now - reader._wheelLock < 260) return;
+    reader._wheelLock = now;
+    step(e.deltaY > 0 ? 1 : -1);
+  };
+  scroller.addEventListener('wheel', reader._onWheel, { passive: true });
 
   function goChapter(dir) {
     const d = reader.data; if (!d) return;
@@ -388,7 +583,110 @@ async function viewReader(id, cid) {
     reader.cid = target;
     location.hash = chapterLink(reader.id, target);
   }
+
   await loadChapter();
+}
+
+/* ---------- 翻页方式设置 ---------- */
+const READ_MODES = [
+  { id: 'auto', name: '自动', desc: '手机左右翻页 · 电脑上下滚动' },
+  { id: 'strip', name: '左右翻页', desc: '一屏一页，左右滑动或点击两侧' },
+  { id: 'scroll', name: '上下滚动', desc: '瀑布式连续下滑，任你自由滚' },
+];
+
+function openPageSettings() {
+  const dlg = $('#sheet'); const body = $('#sheet-body');
+  const r = state.read;
+  const seg = (key, value) => 'data-set="' + key + ':' + value + '"' + ((r[key]) === value ? ' class="on"' : '');
+  body.innerHTML = '<h3>翻页方式</h3>' +
+    '<p class="sheet-sub">设置只存在这台设备上，下次打开自动沿用。</p>' +
+    '<div class="seg-group"><span class="seg-label">阅读模式</span>' +
+      '<div class="seg">' +
+        ['auto', 'strip', 'scroll'].map((m) => {
+          const item = READ_MODES.find((x) => x.id === m);
+          return '<button ' + seg('mode', m) + '><b>' + item.name + '</b><i>' + item.desc + '</i></button>';
+        }).join('') +
+      '</div></div>' +
+    '<div class="seg-group"><span class="seg-label">页面适配</span>' +
+      '<div class="seg two">' +
+        '<button ' + seg('fit', 'width') + '><b>适应宽度</b><i>横向完整，纵向可滑</i></button>' +
+        '<button ' + seg('fit', 'height') + '><b>适应高度</b><i>一屏一页不裁切</i></button>' +
+      '</div></div>' +
+    '<div class="switches">' +
+      '<label class="switch-row"><span><b>从右往左</b><i>日漫顺序，点右侧回上一页</i></span><input type="checkbox" data-set="rtl" ' + (r.rtl ? 'checked' : '') + '><em></em></label>' +
+      '<label class="switch-row"><span><b>点击翻页</b><i>点屏幕左右三分之一翻页</i></span><input type="checkbox" data-set="tap" ' + (r.tap ? 'checked' : '') + '><em></em></label>' +
+      '<label class="switch-row"><span><b>翻到末页自动下一话</b><i>仅左右翻页模式生效</i></span><input type="checkbox" data-set="autonext" ' + (r.autoNext ? 'checked' : '') + '><em></em></label>' +
+    '</div>' +
+    '<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn primary" data-done>完成</button></div>';
+  dlg.showModal();
+
+  const write = () => {
+    localStorage.setItem('mj-read-mode', state.read.mode);
+    localStorage.setItem('mj-read-rtl', state.read.rtl ? '1' : '0');
+    localStorage.setItem('mj-read-fit', state.read.fit);
+    localStorage.setItem('mj-read-tap', state.read.tap ? '1' : '0');
+    localStorage.setItem('mj-read-autonext', state.read.autoNext ? '1' : '0');
+  };
+
+  const refresh = () => {
+    const keep = reader ? reader.index : 0;
+    $$('[data-set]', body).forEach((node) => {
+      const [key, value] = node.dataset.set.split(':');
+      if (node.tagName === 'INPUT') node.checked = !!state.read[key];
+      else node.classList.toggle('on', state.read[key] === value);
+    });
+    if (reader) applyModeForReader(keep);
+  };
+
+  $$('[data-set]', body).forEach((node) => {
+    node.addEventListener('click', (e) => {
+      const [key, value] = node.dataset.set.split(':');
+      if (node.tagName === 'INPUT') {
+        state.read[key] = node.checked;
+      } else {
+        e.preventDefault();
+        state.read[key] = value;
+      }
+      write(); refresh();
+    });
+  });
+  $('[data-done]', body).addEventListener('click', () => dlg.close());
+}
+
+// 设置面板改动后立刻作用到当前阅读器（不重载章节）
+function applyModeForReader(keepIndex) {
+  if (!reader || !reader.el) return;
+  const el = reader.el;
+  const scroller = $('#rs', el);
+  const pages = $('#pages', el);
+  if (!pages) return;
+  const imgs = $$('img', pages);
+  const mode = state.read.mode !== 'auto' ? state.read.mode : (window.matchMedia('(min-width:900px)').matches ? 'scroll' : 'strip');
+  el.dataset.mode = mode;
+  el.classList.toggle('fit-height', state.read.fit === 'height');
+  el.classList.toggle('rtl', state.read.rtl);
+  pages.style.transition = 'none';
+  pages.style.transform = '';
+  pages.style.height = '';
+  if (mode === 'strip') {
+    const visual = state.read.rtl ? imgs.length - 1 - keepIndex : keepIndex;
+    requestAnimationFrame(() => {
+      const h = Math.max(...imgs.map((i) => i.getBoundingClientRect().height || 0));
+      if (h > 0) pages.style.height = h + 'px';
+      pages.style.transform = 'translate3d(' + (-visual * 100) + '%,0,0)';
+      pages.style.transition = '';
+    });
+    scroller.onscroll = null;
+  } else if (mode === 'scroll') {
+    scroller.onscroll = () => {
+      const mid = scroller.scrollTop + scroller.clientHeight * 0.45;
+      let idx = 0;
+      imgs.forEach((img, i) => { if (img.offsetTop <= mid) idx = i; });
+      const pg = $('#pg', el); if (pg) pg.textContent = (idx + 1) + ' / ' + imgs.length;
+      if (reader) reader.index = idx;
+    };
+  }
+  const pg = $('#pg', el); if (pg) pg.textContent = (keepIndex + 1) + ' / ' + imgs.length;
 }
 
 /* ---------- sheet: source status & cache ---------- */
