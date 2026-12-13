@@ -1,5 +1,6 @@
-# Netlify 免费方案（Functions，无信用卡）
-# 用法：把仓库连到 Netlify → 会自动识别 [functions] 目录 → 部署后访问站点根路径
+# Netlify 部署配置（免费方案，Functions v2，无需信用卡）
+# 站点静态文件来自 public/，所有 /api/* 由 api/index.mjs 里的 Express App 处理。
+
 [build]
   command = "npm install --omit=dev --omit=optional --no-audit --no-fund"
   publish = "public"
@@ -7,19 +8,24 @@
 [functions]
   directory = "api"
   node_bundler = "esbuild"
-  included_files = ["src/**", "vendor/**", "public/**"]
 
-[functions."index"]
-  path = "/api/index"
+# 包子漫画解密器与源码是运行时动态 import 的，必须打进函数包
+[functions.index]
+  included_files = ["src/**", "vendor/**"]
 
 [[redirects]]
-  from = "/*"
+  from = "/api/*"
   to = "/.netlify/functions/index/:splat"
   status = 200
-  force = false
+  force = true
 
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
