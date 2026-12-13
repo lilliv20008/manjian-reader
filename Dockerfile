@@ -14,7 +14,6 @@ RUN npm install --omit=dev --omit=optional --no-audit --no-fund \
 
 COPY server.mjs ./
 COPY src ./src
-COPY vendor ./vendor
 COPY public ./public
 
 # 缓存目录放到持久卷（免费平台通常给 /data 或可写 /tmp）

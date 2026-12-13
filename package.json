@@ -15,8 +15,7 @@
     "check": "node scripts/check.mjs"
   },
   "dependencies": {
-    "express": "^5.1.0",
-    "lucide": "^0.468.0"
+    "express": "^5.1.0"
   },
   "optionalDependencies": {
     "playwright": "^1.56.1"

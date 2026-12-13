@@ -101,7 +101,6 @@ app.post('/api/settings/cookie',asyncRoute(async(req,res)=>{
  res.json(sourceService.setCookie?.(cookie)||{hasCookie:false});
 }));
 app.delete('/api/settings/cookie',asyncRoute(async(req,res)=>res.json(sourceService.setCookie?.('')||{hasCookie:false})));
-app.get('/vendor/lucide.js',(req,res)=>res.sendFile(path.join(root,'node_modules','lucide','dist','umd','lucide.js')));
 app.get('/health',(req,res)=>res.json({ok:true,name:'漫间',version:'1.2.0'}));
 app.use(express.static(path.join(root,'public'),{etag:true,setHeaders(res,file){if(file.endsWith('sw.js'))res.set('Cache-Control','no-cache');}}));
 app.use((err,req,res,next)=>{console.error(req.path,err.message);res.status(err.status||502).json({error:err.message||'图源暂时繁忙，请稍后重试',code:err.code||'SOURCE_ERROR',sourceUrl:err.sourceUrl});});
