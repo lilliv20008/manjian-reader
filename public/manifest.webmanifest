@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "漫间 · 漫画阅读",
+  "short_name": "漫间",
+  "description": "内置腾讯动漫图源的简洁漫画阅读器：全部章节在线可读，免费话整话原图，付费话取到该话首屏。",
+  "lang": "zh-CN",
+  "start_url": "/#/home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f4ef",
+  "theme_color": "#1f4a3d",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

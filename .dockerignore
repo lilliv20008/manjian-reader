@@ -1,0 +1,12 @@
+node_modules
+data/image-cache
+data/source-cache
+downloads
+artifacts
+tests
+scripts
+*.log
+.git
+start.cmd
+README.md
+DEPLOY.md

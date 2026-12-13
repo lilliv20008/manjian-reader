@@ -1,0 +1,115 @@
+{
+ "code": 200,
+ "data": {
+  "chapters": [
+   {
+    "id": "922031",
+    "attributes": {
+     "title": "第1话 ROMANCE DAWN 冒险的序幕",
+     "slug": "0_0",
+     "order": 0,
+     "isAd": 1
+    }
+   },
+   {
+    "id": "922035",
+    "attributes": {
+     "title": "第2话 戴草帽的路飞",
+     "slug": "0_1",
+     "order": 1,
+     "isAd": 1
+    }
+   },
+   {
+    "id": "922036",
+    "attributes": {
+     "title": "第3话 “海盗猎人”佐罗出场",
+     "slug": "0_2",
+     "order": 2,
+     "isAd": 1
+    }
+   },
+   {
+    "id": "922038",
+    "attributes": {
+     "title": "第4话 海军上校“斧手摩根”",
+     "slug": "0_3",
+     "order": 3,
+     "isAd": 1
+    }
+   },
+   {
+    "id": "922048",
+    "attributes": {
+     "title": "第5话 海盗王和剑圣",
+     "slug": "0_4",
+     "order": 4,
+     "isAd": 1
+    }
+   },
+   {
+    "id": "922047",
+    "attributes": {
+     "title": "第6话 第一个人",
+     "slug": "0_5",
+     "order": 5,
+     "isAd": 1
+    }
+   },
+   {
+    "id": "922049",
+    "attributes": {
+     "title": "第7话 朋友",
+     "slug": "0_6",
+     "order": 6,
+     "isAd": 1
+    }
+   },
+   {
+    "id": "922059",
+    "attributes": {
+     "title": "第8话 奈美登场",
+     "slug": "0_7",
+     "order": 7,
+     "isAd": 1
+    }
+   },
+   {
+    "id": "922060",
+    "attributes": {
+     "title": "第9话 魔性之女",
+     "slug": "0_8",
+     "order": 8,
+     "isAd": 1
+    }
+   },
+   {
+    "id": "922062",
+    "attributes": {
+     "title": "第10话 酒吧事件",
+     "slug": "0_9",
+     "order": 9,
+     "isAd": 1
+    }
+   },
+   {
+    "id": "922068",
+    "attributes": {
+     "title": "第11话 失败",
+     "slug": "0_10",
+     "order": 10,
+     "isAd": 1
+    }
+   },
+   {
+    "id": "922073",
+    "attributes": {
+     "title": "第12话 狗",
+     "slug": "0_11",
+     "order": 11,
+     "isAd": 1
+    }
+   }
+  ]
+ }
+}

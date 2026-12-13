@@ -1,0 +1,10 @@
+node_modules
+.git
+data
+data-vercel-test
+downloads
+artifacts
+tests
+scripts
+*.log
+start.cmd

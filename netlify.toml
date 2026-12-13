@@ -1,0 +1,25 @@
+# Netlify 免费方案（Functions，无信用卡）
+# 用法：把仓库连到 Netlify → 会自动识别 [functions] 目录 → 部署后访问站点根路径
+[build]
+  command = "npm install --omit=dev --omit=optional --no-audit --no-fund"
+  publish = "public"
+
+[functions]
+  directory = "api"
+  node_bundler = "esbuild"
+  included_files = ["src/**", "vendor/**", "public/**"]
+
+[functions."index"]
+  path = "/api/index"
+
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/index/:splat"
+  status = 200
+  force = false
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"

@@ -1,0 +1,13 @@
+{
+  "name": "manjian-reader",
+  "description": "简洁漫画阅读 App：主源包子漫画（整话原图，含 VIP 话），备源腾讯动漫",
+  "repository": "https://github.com/USER/manhua-reader",
+  "keywords": ["comic", "reader", "pwa"],
+  "stack": "container",
+  "formation": { "web": { "quantity": 1 } },
+  "env": {
+    "PORT": { "value": "8080" },
+    "DATA_DIR": { "value": "/tmp/manjian" }
+  },
+  "healthchecks": { "web": [{ "type": "startup", "name": "health", "path": "/health" }] }
+}

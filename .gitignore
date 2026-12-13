@@ -1,0 +1,10 @@
+node_modules
+data/image-cache
+data/source-cache
+data/library-config.json
+downloads
+artifacts
+*.log
+.vercel
+.netlify
+data-vercel-test

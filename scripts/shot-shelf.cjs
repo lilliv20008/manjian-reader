@@ -1,0 +1,22 @@
+const { chromium } = require('C:/Users/liv_liv/.dsh/runtimes/node/node_modules/playwright');
+(async () => {
+  const b = await chromium.launch({ channel: 'msedge' });
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://127.0.0.1:4318/#/comic/644371', { waitUntil: 'networkidle' });
+  await p.waitForTimeout(1500);
+  await p.click('[data-save]');
+  await p.waitForTimeout(400);
+  const label = await p.textContent('[data-save]');
+  await p.click('[data-order]');
+  await p.waitForTimeout(400);
+  const order = await p.textContent('[data-order]');
+  const firstN = await p.textContent('.chapters a:first-child .n');
+  await p.goto('http://127.0.0.1:4318/#/shelf', { waitUntil: 'networkidle' });
+  await p.waitForTimeout(1200);
+  await p.screenshot({ path: 'C:/Users/liv_liv/Downloads/manhua-reader/artifacts/shots/m-shelf.png' });
+  const cards = await p.$$eval('.card .t', els => els.map(e => e.textContent));
+  console.log(JSON.stringify({ label, order, firstN, cards, errs }));
+  await b.close();
+})();
