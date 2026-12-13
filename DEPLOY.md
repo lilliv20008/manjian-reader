@@ -35,7 +35,34 @@
 
 `render.yaml` 里已经把 `DATA_DIR=/tmp/manjian`（Render 免费实例根文件系统只读，`/tmp` 可写）、`PORT=8080`、健康检查 `/health` 都配好了。
 
-## 方案 B：Zeabur（国内速度好）
+## 方案 B：Koyeb（免费档 0.25 vCPU / 1GB RAM / 1GB 盘，$0）
+
+Koyeb 从 GitHub 仓库按 Dockerfile 构建，仓库里已就绪。两种做法：
+
+**B-1 控制台（最快，1 分钟）**
+
+1. 打开 <https://app.koyeb.com/> → 用 GitHub 登录
+2. **Create Service** → **GitHub** → 授权 Koyeb GitHub App → 选仓库 `lilliv20008/manjian-reader`，分支 `main`
+3. Builder 选 **Dockerfile**（Koyeb 会自动识别仓库根目录的 `Dockerfile`）
+4. Instance 选 **Free**，Region 选 **Washington, D.C.（was）** 或 Singapore
+5. **Environment variables** 加两条：`DATA_DIR=/tmp/manjian`、`NODE_ENV=production`（`PORT` 由 Koyeb 注入 8000，不用写）
+6. Ports 里的端口必须是 **8000**，health check path 填 `/health`
+7. Deploy → 拿到 `https://manjian-reader-<org>.koyeb.app`
+
+**B-2 命令行（全自动）**
+
+前提：已在 Koyeb 控制台授权过 GitHub App（一次即可），并创建一个 API token。
+
+```bash
+KOYEB_TOKEN=<你的 token> node scripts/deploy-koyeb.mjs
+```
+
+Token 位置：<https://app.koyeb.com/account/api> → **Create API token**。
+脚本会：建 app → 建/更新 service（git builder = Dockerfile、free 实例、health check /health、DATA_DIR=/tmp/manjian）→ 打印服务 URL。
+
+> 免费实例 **scale-to-zero**：无请求一段时间后缩到 0，下次访问冷启动约 5–15 秒（比 Render 的 30 秒快）。缓存目录 `/tmp/manjian` 在实例重启后重建，不影响阅读。
+
+## 方案 C：Zeabur（国内速度好）
 
 ```bash
 npm i -g zeabur
@@ -45,11 +72,6 @@ zeabur deploy            # 自动识别 Dockerfile
 ```
 或在 <https://zeabur.com> 面板：New Project → Deploy from GitHub → 选仓库，环境变量填
 `PORT=8080`、`DATA_DIR=/data`，并在「Volumes」挂一个 1GB 卷到 `/data`（缓存不会丢）。
-
-## 方案 C：Koyeb
-
-网页 <https://app.koyeb.com> → Create Service → **GitHub** → 选仓库 → Builder 选 **Dockerfile** →
-Ports 填 `8080`（HTTP）→ Instance 选 **Free / nano** → 环境变量 `DATA_DIR=/tmp/manjian` → Deploy。
 
 ## 方案 D：Fly.io
 
